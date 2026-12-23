@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Box, ChevronLeft, ChevronRight, FolderOpen, Maximize2, Minimize2, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
+import { Box, ChevronLeft, ChevronRight, FolderOpen, Loader2, Maximize2, Minimize2, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -25,6 +25,9 @@ const HANDS = import.meta.env.VITE_HANDS !== '0';
 
 /** Where the sample recordings of the web build lie (a folder with manifest.json); empty in the desktop app. */
 const DATA_URL: string = import.meta.env.VITE_DATA_URL ?? '';
+
+/** The address the page reads its samples from, if any. */
+const sampleBase = () => new URLSearchParams(location.search).get('data') ?? DATA_URL;
 
 interface Found extends TakeRef { files: FolderFiles }
 
@@ -216,11 +219,10 @@ export function App() {
 
   // Sample recordings on a web server: the web build names their address (VITE_DATA_URL), and `?data=<address>`
   // names another. They are listed like takes opened from a folder, and read in parts as they are looked at.
-  const [samples, setSamples] = useState<'loading' | 'failed' | null>(null);
+  const [samples, setSamples] = useState<'loading' | 'failed' | null>(() => (sampleBase() ? 'loading' : null));
   useEffect(() => {
-    const base = new URLSearchParams(location.search).get('data') ?? DATA_URL;
+    const base = sampleBase();
     if (!base) return;
-    setSamples('loading');
     (async () => {
       try {
         const { folders } = await remoteFolders(base);
@@ -385,7 +387,18 @@ export function App() {
           {hasRecording && <Button className="workspace-open" variant="outline" onClick={openFolder}><FolderOpen data-icon="inline-start" />Open folder</Button>}
         </header>
 
-        {!hasRecording ? (
+        {!hasRecording && samples === 'loading' ? (
+          // the web page opens with its samples: nothing is asked of the visitor until they are on screen
+          <main className="empty" aria-labelledby="intake-title">
+            <Card className="intake-card text-center">
+              <CardHeader>
+                <div className="intake-icon" aria-hidden="true"><Loader2 className="animate-spin" /></div>
+                <CardTitle><h2 id="intake-title">Loading the sample recordings</h2></CardTitle>
+                <CardDescription role="status">{session.status || 'Reading the list of recordings…'}</CardDescription>
+              </CardHeader>
+            </Card>
+          </main>
+        ) : !hasRecording ? (
           <main className="empty" aria-labelledby="intake-title">
             <Card className="intake-card text-center">
               <CardHeader>
@@ -396,7 +409,7 @@ export function App() {
               <CardContent className="flex flex-col items-center">
                 <Button size="lg" className="h-9 gap-2 px-4 text-sm" onClick={openFolder}><FolderOpen data-icon="inline-start" />Open folder</Button>
                 <p className="intake-hint">or drop a folder here</p>
-                {samples && <p className="intake-hint" role="status">{samples === 'loading' ? 'Loading the sample recordings…' : 'The sample recordings could not be loaded.'}</p>}
+                {samples === 'failed' && <p className="intake-hint" role="status">The sample recordings could not be loaded.</p>}
               </CardContent>
             </Card>
           </main>
