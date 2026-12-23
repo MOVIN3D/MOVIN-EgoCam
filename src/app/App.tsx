@@ -127,7 +127,7 @@ export function App() {
   state.current = { lib, manual, current, kept };
   const entries = useMemo(() => listed(lib, manual, kept), [lib, manual, kept]);
   const [toast, setToast] = useState('');
-  const [layers, setLayers] = useState({ skeleton: true, contour: true, keypoints: true, points: false, character: false, ego: false });
+  const [layers, setLayers] = useState({ skeleton: true, contour: true, keypoints: true, points: false, character: WEB, ego: false }); // the web page shows the character from the start
   // a take that comes with an offline motion shows it next to its own until told otherwise
   const [showOffline, setShowOffline] = useState(true);
   // the 3D views (one, or two side by side) share the view mode and the camera

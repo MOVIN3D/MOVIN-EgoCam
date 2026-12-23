@@ -34,9 +34,11 @@ The page opens with the sample recordings in its list. They are not in this repo
 
 The page is for looking at the samples and differs from the desktop app in this:
 
-- It shows only the recordings of its dataset. There is no **Open folder** and nothing can be dropped on it; a **Dataset** button in its place leads to the dataset.
+- It shows only the recordings of its dataset. There is no **Open folder** and nothing can be dropped on it; a **Get the dataset on Hugging Face** button in its place leads to the dataset.
 - There is no **Alignment** panel, no trim and no export: the samples are aligned exports already, and a page has nowhere to write. The Hands panel is left out as well.
 - It opens with *Loading the sample recordings*, and says *Loading the recording* over the views while another recording is being read (the desktop app shows the same while it reads a take).
+
+- The **Character** layer is on from the start.
 
 A build is the web page when it is given an address for its samples, and the desktop app when it is not; both are built from the same branch.
 
