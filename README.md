@@ -16,13 +16,13 @@ The videos are HEVC, so the machine needs a GPU that decodes HEVC in hardware.
 ## Build (Windows, macOS)
 
 ```bash
-npm run dist        # Windows: release/MOVIN-6thSense-Viewer-<version>.exe (portable)
+npm run dist        # Windows: release/MOVIN-EgoCam-<version>.exe (portable)
 npm run dist:mac    # on macOS only: release/…-mac-arm64.dmg, …-mac-x64.dmg and the zips
 ```
 
 GitHub Actions (`.github/workflows/build.yml`) does the same on both platforms. Every push and pull request runs the type check and the tests. Pushing a version tag such as `v0.1.9` builds the Windows and macOS apps and attaches them to a **draft release** for that tag, which you publish by hand once it is good. Starting the workflow by hand from the Actions page keeps the apps as artifacts of that run. The released apps are built without the Hands panel (`VITE_HANDS=0`).
 
-- There is no signing certificate. The Windows app is unsigned and the macOS app is signed ad hoc. A macOS app that was downloaded has to have its quarantine flag cleared once before it opens: `xattr -cr "/Applications/MOVIN 6thSense Viewer.app"`.
+- There is no signing certificate. The Windows app is unsigned and the macOS app is signed ad hoc. A macOS app that was downloaded has to have its quarantine flag cleared once before it opens: `xattr -cr "/Applications/MOVIN + EgoCam.app"`.
 - On a laptop with two graphics chips the app asks for the fast one (`force_high_performance_gpu` in `electron/main.cjs`).
 - `tools/build_mac_zip.py` makes a macOS zip without a Mac, for when Actions is not an option. That zip is not signed at all.
 

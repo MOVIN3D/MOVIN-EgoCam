@@ -1,8 +1,8 @@
 # Aligned and trimmed TRACIN + EGO data specification (movin.alignment/1)
 
-This is the format of the data produced by **Export** in the MOVIN × 6thSense Viewer. It is the result of taking a pair of takes recorded simultaneously of the same scene, a TRACIN-R1 take and a 6thSense EYE2 Pro (EGO) take, aligning them in time, and exporting them trimmed to the same range. It is written on the assumption that the data is used as input for model training.
+This is the format of the data produced by **Export** in MOVIN + EgoCam (called MOVIN × 6thSense Viewer up to 0.1.15). It is the result of taking a pair of takes recorded simultaneously of the same scene, a TRACIN-R1 take and a 6thSense EYE2 Pro (EGO) take, aligning them in time, and exporting them trimmed to the same range. It is written on the assumption that the data is used as input for model training.
 
-- Target viewer: MOVIN 6thSense Viewer 0.1.0 (builds from 2026-12-01 onward; builds that have `sync.csv`)
+- Target viewer: MOVIN + EgoCam, formerly MOVIN 6thSense Viewer, 0.1.0 (builds from 2026-12-01 onward; builds that have `sync.csv`)
 - The format of the TRACIN files themselves follows the document **"TRACIN-R take data format (format_version 1)"**. This document describes only the parts needed for training and the parts that Export changes.
 - The EGO files are in exactly the format written by the camera (firmware 1.8.17, contract 1.3). There is no separate official document, so the EGO descriptions in this document are what was confirmed from actual files.
 

@@ -12,8 +12,8 @@ identifier, version and icon.
 The result is NOT signed. Changing Info.plist breaks the ad-hoc signature Electron ships with, and Apple
 Silicon runs nothing without one, so whoever receives the zip signs it on their Mac once:
 
-    xattr -cr "MOVIN 6thSense Viewer.app"
-    codesign --force --deep --sign - "MOVIN 6thSense Viewer.app"
+    xattr -cr "MOVIN + EgoCam.app"
+    codesign --force --deep --sign - "MOVIN + EgoCam.app"
 
 Needs Pillow (for the .icns).
 """
@@ -28,7 +28,7 @@ import zipfile
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = 'MOVIN 6thSense Viewer.app'
+APP = 'MOVIN + EgoCam.app'
 SRC_APP = 'Electron.app/'
 
 

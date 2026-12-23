@@ -45,7 +45,7 @@
   },
   "build": {
     "appId": "com.movin3d.sixthsense-viewer",
-    "productName": "MOVIN 6thSense Viewer",
+    "productName": "MOVIN + EgoCam",
     "directories": {
       "output": "release"
     },
@@ -61,7 +61,7 @@
       "signExecutable": false
     },
     "portable": {
-      "artifactName": "MOVIN-6thSense-Viewer-${version}.exe"
+      "artifactName": "MOVIN-EgoCam-${version}.exe"
     },
     "mac": {
       "target": [
@@ -85,7 +85,7 @@
       "identity": "-",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "artifactName": "MOVIN-6thSense-Viewer-${version}-mac-${arch}.${ext}"
+      "artifactName": "MOVIN-EgoCam-${version}-mac-${arch}.${ext}"
     }
   }
 }
