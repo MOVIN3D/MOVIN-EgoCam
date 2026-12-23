@@ -68,6 +68,21 @@ export function Scene3D({ session, slot, which = 'online', label, viewMode, sync
     t.requestRender();
   };
 
+  /** The view a take starts with when it is opened in Free view: from in front of the person, who is seen whole. */
+  const outsideView = () => {
+    const t = three.current, c = controlsRef.current, p = viewPose.current;
+    if (!t || !c || !p) return;
+    const ahead = new THREE.Vector3(p.look.x, 0, p.look.z);
+    if (ahead.lengthSq() < 1e-6) ahead.set(0, 0, 1);
+    ahead.normalize();
+    const side = new THREE.Vector3(ahead.z, 0, -ahead.x);
+    const middle = Math.max(0.6, p.pos.y * 0.58); // about the height of the hips, from that of the head
+    c.target.set(p.pos.x, middle, p.pos.z);
+    t.camera.position.copy(c.target).addScaledVector(ahead, 3.2).addScaledVector(side, 1.1).setY(middle + 0.75);
+    c.update();
+    t.requestRender();
+  };
+
   useEffect(() => {
     defaulted.current = false;
     const el = host.current!;
@@ -306,7 +321,8 @@ export function Scene3D({ session, slot, which = 'online', label, viewMode, sync
         // per take (and again on double click); after that the user orbits freely.
         viewPose.current = { pos: pos.clone(), look: look.clone() };
         // 'ego' keeps the camera behind the viewing direction on every frame; 'free' leaves it to the user
-        if (viewMode === 'ego' || !defaulted.current) { defaulted.current = true; resetView(); }
+        if (viewMode === 'ego') { defaulted.current = true; resetView(); }
+        else if (!defaulted.current) { defaulted.current = true; outsideView(); }
       }
     }
     const sweep = slot >= 0 ? take.slots.sweepId[slot] : -1;

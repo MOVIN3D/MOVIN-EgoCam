@@ -38,7 +38,7 @@ The page is for looking at the samples and differs from the desktop app in this:
 - There is no **Alignment** panel, no trim and no export: the samples are aligned exports already, and a page has nowhere to write. The Hands panel is left out as well.
 - It opens with *Loading the sample recordings*, and says *Loading the recording* over the views while another recording is being read (the desktop app shows the same while it reads a take).
 
-- The **Character** layer is on from the start.
+- It starts in **Free view**, from in front of the person, with the **Character** layer on.
 
 A build is the web page when it is given an address for its samples, and the desktop app when it is not; both are built from the same branch.
 

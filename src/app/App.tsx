@@ -131,7 +131,7 @@ export function App() {
   // a take that comes with an offline motion shows it next to its own until told otherwise
   const [showOffline, setShowOffline] = useState(true);
   // the 3D views (one, or two side by side) share the view mode and the camera
-  const [viewMode, setViewMode] = useState<'ego' | 'free'>('ego');
+  const [viewMode, setViewMode] = useState<'ego' | 'free'>(WEB ? 'free' : 'ego'); // the web page starts with the view from outside, where the character is seen whole
   const viewSync = useMemo(makeViewSync, []);
   // the TRACIN video sits in a corner of each 3D view, with that view's motion drawn on it; it can be made larger
   const [pictureBig, setPictureBig] = useState(false);
