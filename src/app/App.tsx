@@ -8,6 +8,7 @@ import movinMark from '../../build/icon.png';
 import { EgoTake } from '../core/ego/take';
 import { FolderFiles, groupByFolder } from '../core/io';
 import { PairEntry, TakeRef, isAlignedExport, pairTakes, timeFromName } from '../core/pairing';
+import { remoteFolders } from '../core/remote';
 import { FLAGS, presenceCounts } from '../core/tracin/take';
 import { AlignPanel } from './AlignPanel';
 import { GlovePanel } from './GlovePanel';
@@ -21,6 +22,9 @@ import { PT, Session } from './session';
 
 /** The hand panel can be left out of a build: VITE_HANDS=0 npm run dist */
 const HANDS = import.meta.env.VITE_HANDS !== '0';
+
+/** Where the sample recordings of the web build lie (a folder with manifest.json); empty in the desktop app. */
+const DATA_URL: string = import.meta.env.VITE_DATA_URL ?? '';
 
 interface Found extends TakeRef { files: FolderFiles }
 
@@ -210,6 +214,22 @@ export function App() {
     })();
   }, []);
 
+  // Sample recordings on a web server: the web build names their address (VITE_DATA_URL), and `?data=<address>`
+  // names another. They are listed like takes opened from a folder, and read in parts as they are looked at.
+  const [samples, setSamples] = useState<'loading' | 'failed' | null>(null);
+  useEffect(() => {
+    const base = new URLSearchParams(location.search).get('data') ?? DATA_URL;
+    if (!base) return;
+    setSamples('loading');
+    (async () => {
+      try {
+        const { folders } = await remoteFolders(base);
+        await addFolders(folders);
+        setSamples(null);
+      } catch (err) { setSamples('failed'); notify((err as Error).message); }
+    })();
+  }, []);
+
   // remember the 180 degree setting per device: the camera does not write it into the take
   const E = session.ego;
   const rotationKey = E?.deviceId ? `rot180:${E.deviceId}` : null;
@@ -376,6 +396,7 @@ export function App() {
               <CardContent className="flex flex-col items-center">
                 <Button size="lg" className="h-9 gap-2 px-4 text-sm" onClick={openFolder}><FolderOpen data-icon="inline-start" />Open folder</Button>
                 <p className="intake-hint">or drop a folder here</p>
+                {samples && <p className="intake-hint" role="status">{samples === 'loading' ? 'Loading the sample recordings…' : 'The sample recordings could not be loaded.'}</p>}
               </CardContent>
             </Card>
           </main>

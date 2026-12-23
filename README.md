@@ -26,6 +26,15 @@ GitHub Actions (`.github/workflows/build.yml`) does the same on both platforms. 
 - On a laptop with two graphics chips the app asks for the fast one (`force_high_performance_gpu` in `electron/main.cjs`).
 - `tools/build_mac_zip.py` makes a macOS zip without a Mac, for when Actions is not an option. That zip is not signed at all.
 
+## Web
+
+The viewer also runs as a web page: <https://movin3d.github.io/MOVIN-6thSense-Viewer/> (Chrome or Edge, with a GPU that decodes HEVC). Every push to `main` builds and publishes it (`web` job of `.github/workflows/build.yml`).
+
+The page opens with the sample recordings in its list. They are not in this repository; they lie in a public dataset, <https://huggingface.co/datasets/rdsy/MOVIN-6thSense-Sample-Dataset>, and are read in parts as they are looked at (`src/core/remote.ts`), so a take opens without its videos and point clouds being downloaded first. Folders opened from the disk are added to the same list and never leave the computer.
+
+- `VITE_DATA_URL` names the folder the page reads its samples from at build time. `?data=<address>` on the page's address names another one.
+- Such a folder holds take folders (to any depth) and a `manifest.json` that lists them: `node tools/make_manifest.mjs <folder>`. The server has to allow requests from the page (CORS) and should answer `Range` requests.
+
 ## Use
 
 1. **Open folder** (or drop folders on the window): pick a TRACIN take folder (the one with `slots.idx`), an EGO take folder (the one with `video_live_0000.mp4`), or a folder above them that holds many of both. Takes recorded together are paired by their start times. With several recordings open, the list in the top bar names each by the folder it lies in.
