@@ -30,9 +30,17 @@ GitHub Actions (`.github/workflows/build.yml`) does the same on both platforms. 
 
 The viewer also runs as a web page: <https://movin3d.github.io/MOVIN-6thSense-Viewer/> (Chrome or Edge, with a GPU that decodes HEVC). Every push to `main` builds and publishes it (`web` job of `.github/workflows/build.yml`).
 
-The page opens with the sample recordings in its list. They are not in this repository; they lie in a public dataset, <https://huggingface.co/datasets/rdsy/MOVIN-6thSense-Sample-Dataset>, and are read in parts as they are looked at (`src/core/remote.ts`), so a take opens without its videos and point clouds being downloaded first. Folders opened from the disk are added to the same list and never leave the computer.
+The page opens with the sample recordings in its list. They are not in this repository; they lie in a public dataset, <https://huggingface.co/datasets/rdsy/MOVIN-6thSense-Sample-Dataset>, and are read in parts as they are looked at (`src/core/remote.ts`), so a take opens without its videos and point clouds being downloaded first.
 
-- `VITE_DATA_URL` names the folder the page reads its samples from at build time. `?data=<address>` on the page's address names another one.
+The page is for looking at the samples and differs from the desktop app in this:
+
+- It shows only the recordings of its dataset. There is no **Open folder** and nothing can be dropped on it; a **Dataset** button in its place leads to the dataset.
+- There is no **Alignment** panel, no trim and no export: the samples are aligned exports already, and a page has nowhere to write. The Hands panel is left out as well.
+- It opens with *Loading the sample recordings*, and says *Loading the recording* over the views while another recording is being read (the desktop app shows the same while it reads a take).
+
+A build is the web page when it is given an address for its samples, and the desktop app when it is not; both are built from the same branch.
+
+- `VITE_DATA_URL` names the folder the page reads its samples from at build time (in the `web` job). When it is the `resolve` address of a Hugging Face dataset, the Dataset button leads to that dataset. `?data=<address>` on the page's address names another one.
 - Such a folder holds take folders (to any depth) and a `manifest.json` that lists them: `node tools/make_manifest.mjs <folder>`. The server has to allow requests from the page (CORS) and should answer `Range` requests.
 
 ## Use

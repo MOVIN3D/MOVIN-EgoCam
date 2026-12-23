@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Box, ChevronLeft, ChevronRight, FolderOpen, Loader2, Maximize2, Minimize2, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
+import { Box, ChevronLeft, ChevronRight, ExternalLink, FolderOpen, Loader2, Maximize2, Minimize2, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,6 +28,17 @@ const DATA_URL: string = import.meta.env.VITE_DATA_URL ?? '';
 
 /** The address the page reads its samples from, if any. */
 const sampleBase = () => new URLSearchParams(location.search).get('data') ?? DATA_URL;
+
+/**
+ * The web page shows the recordings of its server and nothing else: no folders from the disk, and no alignment
+ * or export, which have nowhere to write. Where the desktop app has Open folder, it links to the dataset.
+ */
+const WEB = !!sampleBase();
+/** The page of the dataset the samples come from, when their address is one of a Hugging Face dataset. */
+const DATASET_PAGE = /^https:\/\/huggingface\.co\/datasets\/[^/]+\/[^/]+/.exec(sampleBase())?.[0] ?? null;
+const datasetLink = (className: string) => DATASET_PAGE && (
+  <Button asChild className={className} variant="outline"><a href={DATASET_PAGE} target="_blank" rel="noreferrer"><ExternalLink data-icon="inline-start" />Dataset</a></Button>
+);
 
 interface Found extends TakeRef { files: FolderFiles }
 
@@ -167,6 +178,7 @@ export function App() {
   };
   const onPick = async (list: FileList | null) => { if (list?.length) await addFolders(groupByFolder(Array.from(list))); };
   const onDrop = async (e: React.DragEvent) => {
+    if (WEB) return;
     e.preventDefault(); setDropping(false);
     const folders = await foldersOfDrop(e.dataTransfer.items);
     if (folders.size) await addFolders(folders);
@@ -260,8 +272,8 @@ export function App() {
         case 'End': session.seek((session.overlap?.[1] ?? session.range[1]) - PT); break;
         case 'BracketLeft': session.stepEgoOnly(big); break;
         case 'BracketRight': session.stepEgoOnly(-big); break;
-        case 'KeyI': if (!e.ctrlKey) { session.pause(); session.setIn(); } else used = false; break;
-        case 'KeyO': if (!e.ctrlKey) { session.pause(); session.setOut(); } else used = false; break;
+        case 'KeyI': if (!e.ctrlKey && !WEB) { session.pause(); session.setIn(); } else used = false; break;
+        case 'KeyO': if (!e.ctrlKey && !WEB) { session.pause(); session.setOut(); } else used = false; break;
         case 'KeyZ': if (e.ctrlKey) session.undo(); else used = false; break;
         case 'KeyY': if (e.ctrlKey) session.redo(); else used = false; break;
         default: used = false;
@@ -356,7 +368,7 @@ export function App() {
   return (
     <div className="stage" style={{ width, height }}>
       <div ref={workspaceRef} className={`app ${dropping ? 'dropping' : ''}`} style={{ width: width / scale, height: height / scale, transform: `scale(${scale})` }}
-        onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }}
+        onDragOver={(e) => { if (!WEB && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }}
         onDragLeave={(e) => { if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setDropping(false); }} onDrop={onDrop}>
         <header className="workspace-header">
           <div className="workspace-brand">
@@ -384,7 +396,7 @@ export function App() {
             )}
           </>}
           <span className="muted status" role="status" title={session.status}>{session.status}</span>
-          {hasRecording && <Button className="workspace-open" variant="outline" onClick={openFolder}><FolderOpen data-icon="inline-start" />Open folder</Button>}
+          {WEB ? datasetLink('workspace-open') : hasRecording && <Button className="workspace-open" variant="outline" onClick={openFolder}><FolderOpen data-icon="inline-start" />Open folder</Button>}
         </header>
 
         {!hasRecording && samples === 'loading' ? (
@@ -398,6 +410,18 @@ export function App() {
               </CardHeader>
             </Card>
           </main>
+        ) : !hasRecording && WEB ? (
+          <main className="empty" aria-labelledby="intake-title">
+            <Card className="intake-card text-center">
+              <CardHeader>
+                <CardTitle><h2 id="intake-title">The sample recordings could not be loaded</h2></CardTitle>
+                <CardDescription role="status">Reload the page to try again.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col items-center">
+                <Button size="lg" className="h-9 gap-2 px-4 text-sm" onClick={() => location.reload()}>Reload</Button>
+              </CardContent>
+            </Card>
+          </main>
         ) : !hasRecording ? (
           <main className="empty" aria-labelledby="intake-title">
             <Card className="intake-card text-center">
@@ -409,12 +433,23 @@ export function App() {
               <CardContent className="flex flex-col items-center">
                 <Button size="lg" className="h-9 gap-2 px-4 text-sm" onClick={openFolder}><FolderOpen data-icon="inline-start" />Open folder</Button>
                 <p className="intake-hint">or drop a folder here</p>
-                {samples === 'failed' && <p className="intake-hint" role="status">The sample recordings could not be loaded.</p>}
               </CardContent>
             </Card>
           </main>
         ) : (
           <main className="workspace-main">
+            {reading && (
+              // another recording is on its way: the one on screen stays, dimmed, until the new one has been read
+              <div className="loading-veil" role="status" aria-live="polite">
+                <div className="loading-card">
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                  <div>
+                    <strong>Loading the recording</strong>
+                    <span>{session.status}</span>
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="views">
               {/* A take that is being read keeps its panel, empty: the entry on screen says which takes are coming.
                   Otherwise the other panel would fill the space and jump back when the take arrives. */}
@@ -484,7 +519,7 @@ export function App() {
                   </Card>}
                   {E && HANDS && <HandsPanel session={session} flip={rotate} show={showHands} onShow={setShowHands} takeFingers={takeFingers} onTakeFingers={setTakeFingers} notify={notify} />}
                   <Notices session={session} />
-                  <AlignPanel session={session} notify={notify} />
+                  {!WEB && <AlignPanel session={session} notify={notify} />}
                 </div>
               </aside>
             </div>
@@ -499,7 +534,7 @@ export function App() {
                   </NativeSelect>
                   <span className="time"><span className="sr-only">Playhead time </span>{session.t.toFixed(2)} s</span>
                 </div>
-                <div className="trim" role="group" aria-label="Export trim">
+                {!WEB && <div className="trim" role="group" aria-label="Export trim">
                   <span className="muted">Trim</span>
                   <Button variant="outline" size="sm" onClick={() => session.setIn()} title="Start of the part to export, at the playhead (I)">In <kbd aria-hidden="true">I</kbd></Button>
                   <span className="time">{session.cutIn != null ? `${session.cutIn.toFixed(2)} s` : 'Start'}</span>
@@ -507,7 +542,7 @@ export function App() {
                   <span className="time">{session.cutOut != null ? `${session.cutOut.toFixed(2)} s` : 'End'}</span>
                   <Button variant="outline" size="sm" onClick={() => session.setOut()} title="End of the part to export, at the playhead; the frame shown is kept (O)">Out <kbd aria-hidden="true">O</kbd></Button>
                   <Button variant="ghost" size="sm" disabled={!session.hasCut} onClick={() => session.clearCut()} title="Export the whole take again">Clear</Button>
-                </div>
+                </div>}
               </div>
               <Timeline session={session} version={version} />
             </Card>

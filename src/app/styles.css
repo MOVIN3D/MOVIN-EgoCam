@@ -214,3 +214,12 @@ table.kv { width: 100%; table-layout: fixed; border-collapse: collapse; font-siz
   border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px 6px 12px;
   background: var(--popover); color: var(--popover-foreground); font-size: 12px; box-shadow: 0 5px 18px #0004;
 }
+
+/* shown over the workspace while another recording is being read */
+.workspace-main { position: relative; }
+.loading-veil { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: color-mix(in srgb, var(--background) 62%, transparent); backdrop-filter: blur(1.5px); cursor: progress; }
+.loading-card { display: flex; align-items: center; gap: 14px; max-width: min(520px, 80%); padding: 16px 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); box-shadow: 0 12px 48px #0005; }
+.loading-card svg { flex: none; width: 22px; height: 22px; }
+.loading-card div { display: grid; gap: 3px; min-width: 0; }
+.loading-card strong { font-weight: 600; font-size: 14px; }
+.loading-card span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted-foreground); font-size: 12px; }
