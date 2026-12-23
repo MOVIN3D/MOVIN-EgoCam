@@ -6,7 +6,7 @@ import { GloveTake } from '../glove/take';
 import { EgoTake } from '../ego/take';
 import { ByteSource } from '../io';
 import { VideoIndex, keyframeBefore } from '../media/mp4';
-import { ChunkEntry, NO_VIDEO, OFFLINE_MOTION, RawRecord, TracinTake, offlineMark } from '../tracin/take';
+import { ChunkEntry, NO_VIDEO, OFFLINE_MOTION, RawRecord, Slots, TracinTake, offlineMark } from '../tracin/take';
 import { DirSink, copyMp4Range, zstdRawFrame } from './write';
 
 export interface PairRange {
@@ -60,6 +60,26 @@ export interface MotionEdit {
   flags(slot: number): number;
   /** added to take.json */
   meta: Record<string, unknown>;
+}
+
+/**
+ * Capture time (ns) of video sample `sample`: the frame time of the slot that shows it. When no slot does, it is
+ * worked out from the nearest slot at or after `from` that has a picture and the distance between the two
+ * samples in the video. 0n when the take cannot say.
+ */
+export function captureTimeOfSample(S: Slots, index: VideoIndex, sample: number, from: number): bigint {
+  for (let i = Math.min(from, S.count - 1); i >= 0; i--) {
+    const v = S.videoFrame[i];
+    if (v === NO_VIDEO) continue;
+    if (v === sample && S.frameTimeNs[i] !== 0n) return S.frameTimeNs[i];
+    if (v < sample) break;
+  }
+  for (let i = Math.max(0, from); i < S.count; i++) {
+    const v = S.videoFrame[i];
+    if (v === NO_VIDEO || v >= index.count || v < sample || S.frameTimeNs[i] === 0n) continue;
+    return S.frameTimeNs[i] - BigInt(Math.round((index.pts[v] - index.pts[sample]) * 1e9));
+  }
+  return 0n;
 }
 
 /** Returns `videoBase`: the source video sample that became sample 0 of the written video.mp4. */
@@ -165,9 +185,10 @@ export async function exportTracin(take: TracinTake, video: { src: ByteSource; i
   meta.slots = { ...(meta.slots ?? {}), count: n, first_slot_seq: first + s0, last_slot_seq: first + s1, first_sweep_id: sweep0, last_sweep_id: sweep1, motion_frames: motionFrames, image_frames: imageFrames };
   if (meta.video && video && firstSample >= 0) {
     meta.video = { ...meta.video, frames: lastSample - base + 1 };
-    // first_capture_time_ns stays a decimal string: it is above 2^53
-    const t0 = S.frameTimeNs[s0];
-    if (t0 !== 0n && base === firstSample) meta.video.first_capture_time_ns = t0.toString();
+    // first_capture_time_ns is the capture time of sample 0 of the written file, which is the keyframe at or
+    // before the cut (`base`), not the first kept slot. It stays a decimal string: it is above 2^53.
+    const t0 = captureTimeOfSample(S, video.index, base, s0);
+    if (t0 !== 0n) meta.video.first_capture_time_ns = t0.toString();
   } else if (!video || firstSample < 0) meta.video = null;
   meta.gaps = []; meta.missing = undefined;
   if (meta.files) meta.files = undefined;

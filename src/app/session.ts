@@ -13,6 +13,14 @@ import { FrameDecoder, TRACIN_COLOR } from '../core/media/decoder';
 import { VideoIndex, indexMp4 } from '../core/media/mp4';
 import { OFFLINE_MOTION, TracinTake } from '../core/tracin/take';
 
+/**
+ * The hand model and its runtime (about 23 MB) are loaded on first use. A build without the Hands panel
+ * (VITE_HANDS=0) leaves them out altogether: the import below is then dropped from the bundle.
+ */
+const loadHandModel: (() => Promise<HandModel>) | null = import.meta.env.VITE_HANDS !== '0'
+  ? () => import('../core/hands/mediapipe').then((m) => m.loadMediaPipeHands())
+  : null;
+
 export const PT = 1 / 60;
 export type Mode = 'linked' | 'split';
 export type Focus = 'T' | 'E';
@@ -257,7 +265,8 @@ export class Session {
     this.handsBusy = { done: 0, total: range[1] - range[0] + 1 };
     this.emit();
     try {
-      Session.handModel ??= import('../core/hands/mediapipe').then((m) => m.loadMediaPipeHands());
+      if (!loadHandModel) return 'This build has no hand tracking.';
+      Session.handModel ??= loadHandModel();
       const model = await Session.handModel;
       let last = 0;
       const track = await trackTake(E, rig, model, { flip }, this.egoColor, range[0], range[1], (done, total) => {
@@ -720,7 +729,7 @@ export class Session {
       ego: { name: this.ego!.name, frameCount: this.ego!.frameCount, timeBasis: this.ego!.timeBasis, periodSec: +this.ego!.period.toFixed(9) },
       scale: this.link.scale, offsetSec: +this.link.offsetSec.toFixed(6), method: this.method, confirmed: this.confirmed, anchors: this.anchors,
       common: (() => { const tr = this.trimRange; return tr ? { slot: tr.slot, slotSeq: [this.tracin!.slots.firstSlotSeq + tr.slot[0], this.tracin!.slots.firstSlotSeq + tr.slot[1]], egoFrame: tr.ego, durationSec: +(tr.t[1] - tr.t[0] + PT).toFixed(6) } : null; })(),
-      savedAt: new Date().toISOString(), app: 'movin-sixthsense-viewer 0.1.0',
+      savedAt: new Date().toISOString(), app: `movin-sixthsense-viewer ${__APP_VERSION__}`,
     };
   }
   /** Returns warnings about a record that does not match the open takes. */

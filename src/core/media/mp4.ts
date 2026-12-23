@@ -147,6 +147,7 @@ export async function indexMp4(src: ByteSource): Promise<VideoIndex> {
   const acc = { off: [] as number[], size: [] as number[], dts: [] as number[], cto: [] as number[], key: [] as number[] };
   let track: Track | null = null;
   let pos = 0;
+  let fragEnd = 0; // decode time at which the track's last fragment ended, in timescale units
   while (pos + 8 <= src.size) {
     const h = await src.read(pos, 16);
     if (h.length < 8) break;
@@ -180,7 +181,7 @@ export async function indexMp4(src: ByteSource): Promise<VideoIndex> {
         if (tf & 0x10) { dSize = u32(d, o); o += 4; }
         if (tf & 0x20) { dFlags = u32(d, o); o += 4; }
         const tfdt = find(d, traf.body, traf.end, 'tfdt');
-        let t = tfdt ? (d.getUint8(tfdt.body) === 1 ? u64(d, tfdt.body + 4) : u32(d, tfdt.body + 4)) : acc.dts.length ? acc.dts[acc.dts.length - 1] : 0;
+        let t = tfdt ? (d.getUint8(tfdt.body) === 1 ? u64(d, tfdt.body + 4) : u32(d, tfdt.body + 4)) : fragEnd; // no tfdt: the fragment follows the one before it
         let dataEnd = -1;
         for (const trun of boxes(d, traf.body, traf.end)) {
           if (trun.type !== 'trun') continue;
@@ -203,6 +204,7 @@ export async function indexMp4(src: ByteSource): Promise<VideoIndex> {
           }
           dataEnd = dataOff;
         }
+        fragEnd = t;
       }
     }
     pos += size;
