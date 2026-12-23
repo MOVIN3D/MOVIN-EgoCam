@@ -28,7 +28,7 @@ GitHub Actions (`.github/workflows/build.yml`) does the same on both platforms. 
 
 ## Web
 
-The viewer also runs as a web page: <https://movin3d.github.io/MOVIN-6thSense-Viewer/> (Chrome or Edge, with a GPU that decodes HEVC). Every push to `main` builds and publishes it (`web` job of `.github/workflows/build.yml`).
+The viewer also runs as a web page: <https://movin3d.github.io/MOVIN-EgoCam/> (Chrome or Edge, with a GPU that decodes HEVC). Every push to `main` builds and publishes it (`web` job of `.github/workflows/build.yml`).
 
 The page opens with the sample recordings in its list. They are not in this repository; they lie in a public dataset, <https://huggingface.co/datasets/rdsy/MOVIN-6thSense-Sample-Dataset>, and are read in parts as they are looked at (`src/core/remote.ts`), so a take opens without its videos and point clouds being downloaded first.
 
