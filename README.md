@@ -40,7 +40,7 @@ The page is for looking at the samples and differs from the desktop app in this:
 
 A build is the web page when it is given an address for its samples, and the desktop app when it is not; both are built from the same branch.
 
-- `VITE_DATA_URL` names the folder the page reads its samples from at build time (in the `web` job). When it is the `resolve` address of a Hugging Face dataset, the Dataset button leads to that dataset. `?data=<address>` on the page's address names another one.
+- `VITE_DATA_URL` names the folder the page reads its samples from at build time (in the `web` job). When it is the `resolve` address of a Hugging Face dataset, the Dataset button leads to that dataset. The recordings are listed by their folders (T1, T2, …), and `VITE_DATA_FIRST` (or `?first=`) names the folder of the one the page opens with. `?data=<address>` on the page's address names another one.
 - Such a folder holds take folders (to any depth) and a `manifest.json` that lists them: `node tools/make_manifest.mjs <folder>`. The server has to allow requests from the page (CORS) and should answer `Range` requests.
 
 ## Use

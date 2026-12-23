@@ -46,6 +46,7 @@ jobs:
     env:
       VITE_HANDS: '0'
       VITE_DATA_URL: https://huggingface.co/datasets/rdsy/MOVIN-6thSense-Sample-Dataset/resolve/main/dataset
+      VITE_DATA_FIRST: T2_Laundry
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

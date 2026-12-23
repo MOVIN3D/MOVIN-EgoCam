@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Box, ChevronLeft, ChevronRight, ExternalLink, FolderOpen, Loader2, Maximize2, Minimize2, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
+import { Box, ChevronLeft, ChevronRight, Database, ExternalLink, FolderOpen, Loader2, Maximize2, Minimize2, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -37,8 +37,21 @@ const WEB = !!sampleBase();
 /** The page of the dataset the samples come from, when their address is one of a Hugging Face dataset. */
 const DATASET_PAGE = /^https:\/\/huggingface\.co\/datasets\/[^/]+\/[^/]+/.exec(sampleBase())?.[0] ?? null;
 const datasetLink = (className: string) => DATASET_PAGE && (
-  <Button asChild className={className} variant="outline"><a href={DATASET_PAGE} target="_blank" rel="noreferrer"><ExternalLink data-icon="inline-start" />Dataset</a></Button>
+  <Button asChild className={className}><a href={DATASET_PAGE} target="_blank" rel="noreferrer" title={`Opens ${DATASET_PAGE.replace("https://", "")} in a new tab: the recordings shown here, to download`}><Database data-icon="inline-start" />Get the dataset on Hugging Face<ExternalLink data-icon="inline-end" /></a></Button>
 );
+
+/** The recording the web page opens with: the name of its folder (VITE_DATA_FIRST, or `?first=`). Without it, the first of the list. */
+const FIRST: string = new URLSearchParams(location.search).get('first') ?? import.meta.env.VITE_DATA_FIRST ?? '';
+/** Where a recording lies on the server: the folder of its TRACIN take, or of its EGO take when it has no other. */
+const pathOf = (p: PairEntry) => (p.tracin ?? p.ego)!.id.replace(/^\w+:/, '');
+/**
+ * The list of recordings. The desktop app lists them by the time they were recorded; the web page lists its
+ * samples by their folders, in the order the dataset names them (T1, T2, …), which is not the order of recording.
+ */
+const listed = (lib: TakeRef[], manual: Record<string, string>, kept: Record<string, string>): PairEntry[] => {
+  const all = pairTakes(lib, manual, 60, kept);
+  return WEB ? all.sort((a, b) => pathOf(a).localeCompare(pathOf(b), undefined, { numeric: true })) : all;
+};
 
 interface Found extends TakeRef { files: FolderFiles }
 
@@ -112,7 +125,7 @@ export function App() {
   const batchNo = useRef(0);
   const state = useRef({ lib, manual, current, kept });
   state.current = { lib, manual, current, kept };
-  const entries = useMemo(() => pairTakes(lib, manual, 60, kept), [lib, manual, kept]);
+  const entries = useMemo(() => listed(lib, manual, kept), [lib, manual, kept]);
   const [toast, setToast] = useState('');
   const [layers, setLayers] = useState({ skeleton: true, contour: true, keypoints: true, points: false, character: false, ego: false });
   // a take that comes with an offline motion shows it next to its own until told otherwise
@@ -168,10 +181,11 @@ export function App() {
     for (const p of pairTakes(state.current.lib, state.current.manual, 60, state.current.kept)) if (p.how === 'only' && p.tracin && p.ego) kept[p.tracin.id] = p.ego.id;
     state.current.lib = next; setLib(next);
     state.current.kept = kept; setKept(kept);
-    const all = pairTakes(next, state.current.manual, 60, kept);
+    const all = listed(next, state.current.manual, kept);
     // show what was just opened (with its partner, which may be the take already on screen)
     const isNew = (p: PairEntry) => items.some((i) => i.id === p.tracin?.id || i.id === p.ego?.id);
-    const target = all.find(isNew) ?? all[0];
+    const first = WEB && FIRST ? all.find((p) => pathOf(p).split('/').includes(FIRST)) : undefined;
+    const target = first ?? all.find(isNew) ?? all[0];
     await openEntry(target, keyOf(target) !== state.current.current);
     const pairs = all.filter((p) => p.tracin && p.ego).length;
     notify(`Added ${items.length} take${items.length > 1 ? 's' : ''} · ${pairs} pair${pairs === 1 ? '' : 's'} in the list`);

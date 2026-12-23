@@ -16,6 +16,13 @@ export const MANIFEST_SCHEMA = 'movin.sample_manifest/1';
 const BLOCK = 2 << 20;
 /** Blocks kept per file. Playback runs forward, so a few are enough; the point cloud of one take can be 250 MB. */
 const KEEP = 24;
+/**
+ * Blocks fetched ahead of a file that is read forward (a video being played, a point cloud). A request takes a
+ * few hundred milliseconds before its first byte arrives, whatever its size, so a player that asked for each
+ * block only when it reached it would stand still once per block. Fetched ahead, and several at a time, the
+ * blocks are there when the player gets to them.
+ */
+const AHEAD = 4;
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -30,6 +37,8 @@ export class RemoteFile {
   readonly webkitRelativePath = '';
   private blocks = new Map<number, Promise<Uint8Array>>();
   private whole: Promise<Uint8Array> | null = null;
+  /** the last block the read before this one touched: a read that goes on from there is reading forward */
+  private lastBlock = -2;
 
   constructor(readonly url: string, readonly name: string, readonly size: number, private fetcher: Fetch = (u, i) => fetch(u, i)) {}
 
@@ -69,7 +78,13 @@ export class RemoteFile {
     const first = Math.floor(from / BLOCK), last = Math.floor((to - 1) / BLOCK);
     // a read far larger than what is kept (a whole file for an export) is one request of its own
     if (last - first + 1 > KEEP / 2) { out.set(await this.request(from, to)); return out; }
-    const parts = await Promise.all(Array.from({ length: last - first + 1 }, (_, i) => this.block(first + i)));
+    const wanted = Array.from({ length: last - first + 1 }, (_, i) => this.block(first + i));
+    if (first === this.lastBlock || first === this.lastBlock + 1) {
+      const end = Math.min(Math.ceil(this.size / BLOCK) - 1, last + AHEAD);
+      for (let k = last + 1; k <= end; k++) void this.block(k);
+    }
+    this.lastBlock = last;
+    const parts = await Promise.all(wanted);
     const whole = await (this.whole as Promise<Uint8Array> | null); // set meanwhile by a server without ranges
     if (whole) { out.set(whole.subarray(from, to)); return out; }
     parts.forEach((b, i) => {

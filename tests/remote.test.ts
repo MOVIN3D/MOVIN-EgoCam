@@ -32,7 +32,21 @@ describe('a file read from a server in parts', () => {
     const f = new RemoteFile('http://h/v.mp4', 'v.mp4', data.length, s.fetcher);
     await Promise.all([f.read(0, 100), f.read(5000, 6000), f.read(100_000, 200_000)]);
     await f.read(50, 60);
-    expect(s.log).toEqual(['http://h/v.mp4 bytes=0-2097151']);
+    expect(s.log.filter((l) => l.endsWith('bytes=0-2097151')).length).toBe(1);
+  });
+  it('fetches ahead of a file that is read forward, and not of one that is read here and there', async () => {
+    const s = server({ 'http://h/v.mp4': data });
+    const f = new RemoteFile('http://h/v.mp4', 'v.mp4', data.length, s.fetcher);
+    await f.read(data.length - 50, data.length); // the index at the end of a video
+    await f.read(100, 200);
+    expect(s.log.length).toBe(2);
+    await f.read(200, 300); // going on from where the last read was
+    await new Promise((r) => setTimeout(r, 0));
+    expect(s.log.map((l) => l.split('bytes=')[1]).slice(2)).toEqual(['2097152-4194303', '4194304-6291455', '6291456-8388607', '8388608-10485759']);
+    const before = s.log.length;
+    expect(Array.from(await f.read((2 << 20) + 5, (2 << 20) + 15))).toEqual(Array.from(data.subarray((2 << 20) + 5, (2 << 20) + 15)));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(s.log.slice(before)).toEqual([]); // the block read came from the ones fetched ahead, and the last block of the file was there already
   });
   it('works as the File the readers expect', async () => {
     const s = server({ 'http://h/a.json': new TextEncoder().encode('{"a":1}') });
