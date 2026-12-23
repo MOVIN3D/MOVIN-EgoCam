@@ -387,7 +387,7 @@ export function App() {
         <header className="workspace-header">
           <div className="workspace-brand">
             <img className="workspace-mark" src={movinMark} alt="" />
-            <h1>MOVIN × 6thSense Viewer</h1>
+            <h1>MOVIN + EgoCam</h1>
           </div>
           <input ref={pick} type="file" multiple hidden onChange={(e) => { onPick(e.target.files); e.target.value = ''; }} />
           {entries.length > 0 && <>

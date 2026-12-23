@@ -1,4 +1,4 @@
-﻿# MOVIN × 6thSense Viewer
+﻿# MOVIN + EgoCam
 
 A viewer that shows a MOVIN TRACIN-R1 take and a 6thSense EGO take on one time axis, lets you line the two up frame by frame, and writes the aligned pair out.
 
